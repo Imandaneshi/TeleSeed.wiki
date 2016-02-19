@@ -101,3 +101,36 @@ And we are done.
 # Security
 
 [How To Secure Your Redis Installation](https://www.digitalocean.com/community/tutorials/how-to-secure-your-redis-installation-on-ubuntu-14-04)
+
+# Stablize
+
+[Redis high traffic connection issue](http://redis4you.com/articles.php?id=012&name=redis)
+
+**Snapshotting**
+
+By default Redis saves snapshots of the dataset on disk, in a binary file called dump.rdb. You can configure Redis to have it save the dataset every N seconds if there are at least M changes in the dataset, or you can manually call the SAVE or BGSAVE commands.
+For example, this configuration will make Redis automatically dump the dataset to disk every 60 seconds if at least 1000 keys changed:
+
+```save 60 1000```
+
+_This strategy is known as snapshotting._
+
+How it works
+* Whenever Redis needs to dump the dataset to disk, this is what happens:
+* Redis forks. We now have a child and a parent process.
+* The child starts to write the dataset to a temporary RDB file.
+* When the child is done writing the new RDB file, it replaces the old one.
+* This method allows Redis to benefit from copy-on-write semantics.
+
+**Append-only file**
+
+Snapshotting is not very durable. If your computer running Redis stops, your power line fails, or you accidentally kill -9 your instance, the latest data written on Redis will get lost. While this may not be a big deal for some applications, there are use cases for full durability, and in these cases Redis was not a viable option.
+
+The append-only file is an alternative, fully-durable strategy for Redis. It became available in version 1.1.
+You can turn on the AOF in your configuration file:
+
+`appendonly yes`
+
+From now on, every time Redis receives a command that changes the dataset (e.g. SET) it will append it to the AOF. When you restart Redis it will re-play the AOF to rebuild the state.
+
+[Redis Persistence](http://redis.io/topics/persistence)
